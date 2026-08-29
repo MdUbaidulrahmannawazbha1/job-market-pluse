@@ -1,0 +1,113 @@
+# Job Market Pulse
+
+Job Market Pulse is a near-real-time job posting intelligence platform built incrementally across ingestion, extraction, analytics, RAG, and MLOps phases.
+
+## Phase plan
+
+1. **Phase 1 (implemented):** local foundation + ingestion pipeline + deduplication + raw persistence + tests + CI.
+2. **Phase 2 (implemented):** Groq-based structured extraction + golden set eval + MLflow logging.
+3. Phase 3: warehouse/dbt models + trend features.
+4. Phase 4: forecasting + MLflow experiment tracking.
+5. Phase 5: pgvector embeddings + RAG retrieval/chat + eval.
+6. Phase 6: drift monitoring + retrain trigger.
+7. Phase 7: Streamlit dashboard + deployment + Terraform infra.
+
+## Implemented in Phase 1
+
+- Postgres on Docker Compose using `ankane/pgvector` image, with extension auto-enabled.
+- Source clients:
+  - [ingestion/adzuna_client.py](ingestion/adzuna_client.py)
+  - [ingestion/remoteok_client.py](ingestion/remoteok_client.py)
+- Common raw schema:
+  - `title`, `company`, `description`, `location`, `posted_date`, `source`, `raw_id`.
+- Similarity-based dedupe on `title + company + description` (not exact matching only).
+- Prefect flow [ingestion/flows.py](ingestion/flows.py) that:
+  - pulls live postings from Adzuna + RemoteOK.
+  - writes deduped rows to `raw_postings`.
+  - writes run metadata to `ingestion_runs` (counts, dedupe rate, failures, status).
+- Data quality gates (flow fails loudly when breached):
+  - null-rate threshold
+  - empty-description threshold
+  - duplicate-rate threshold
+- Pytest coverage for normalization + similarity dedupe.
+- GitHub Actions CI running tests on push/PR.
+
+## Quick start
+
+1. Create environment and install dependencies:
+
+```bash
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+```
+
+2. Copy environment file:
+
+```bash
+copy .env.example .env
+```
+
+3. Start local Postgres:
+
+```bash
+docker compose up -d postgres
+```
+
+4. Run ingestion flow directly:
+
+```bash
+python -m ingestion.flows
+```
+
+5. (Equivalent Prefect deployment workflow)
+
+```bash
+prefect deployment build .\ingestion\flows.py:daily_ingestion -n daily
+prefect deployment apply .\daily_ingestion-deployment.yaml
+prefect deployment run "job-market-pulse-daily-ingestion/daily"
+```
+
+## Current normalized raw posting shape
+
+```json
+{
+  "title": "string",
+  "company": "string",
+  "description": "string",
+  "location": "string",
+  "posted_date": "string",
+  "source": "adzuna|remoteok",
+  "raw_id": "string",
+  "url": "string",
+  "raw": {}
+}
+```
+
+## Postgres tables written by ingestion flow
+
+- `raw_postings`: deduped raw postings for downstream extraction/analytics.
+- `ingestion_runs`: one row per run with metrics and failures.
+
+## Phase 2 extraction
+
+- Schema: [extraction/schema.py](extraction/schema.py)
+- LLM provider abstraction: [extraction/llm_client.py](extraction/llm_client.py)
+- Extraction flow: [extraction/extractor.py](extraction/extractor.py)
+- Golden set + evaluation: [extraction/eval/golden_set.jsonl](extraction/eval/golden_set.jsonl), [extraction/eval/evaluate.py](extraction/eval/evaluate.py)
+
+### Run structured extraction pipeline
+
+```bash
+python -m extraction.extractor
+```
+
+This reads rows from `raw_postings`, calls Groq, validates strict schema output, rejects untraceable contact fields, and writes results into `postings_structured`.
+
+### Run extraction evaluation
+
+```bash
+python -m extraction.eval.evaluate
+```
+
+This computes field-level precision/recall/F1 and contact-field false-positive rate, then logs metrics to MLflow.

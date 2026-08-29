@@ -1,0 +1,9 @@
+name: "job_market_pulse"
+version: "1.0.0"
+profile: "job_market_pulse"
+model-paths: ["models"]
+
+models:
+  job_market_pulse:
+    +materialized: view
+
