@@ -10,7 +10,7 @@ Job Market Pulse is a near-real-time job posting intelligence platform built inc
 4. **Phase 4 (implemented):** forecasting + MLflow experiment tracking.
 5. **Phase 5 (implemented):** pgvector embeddings + RAG retrieval/chat + eval.
 6. **Phase 6 (implemented):** drift monitoring + retrain trigger.
-7. Phase 7: Streamlit dashboard + deployment + Terraform infra.
+7. **Phase 7 (implemented):** Streamlit dashboard + deployment + Terraform infra.
 
 ## Implemented in Phase 1
 
@@ -153,3 +153,9 @@ python -m rag.eval.evaluate_rag
 python -m monitoring.drift_check
 python -m monitoring.retrain_trigger
 ```
+
+## Phase 7 dashboard and deployment
+
+- Dashboard: [dashboard/app.py](dashboard/app.py) with tabs for skill trends, forecasts, pipeline (drift) health, and a RAG "Ask" box. Queries live in [dashboard/data.py](dashboard/data.py). Missing tables show a warning instead of an error.
+- Run locally: `streamlit run dashboard/app.py`, or `docker compose --profile dashboard up --build`.
+- Deploy: [infra/](infra) provisions an ECR repository and an AWS App Runner service (`terraform apply`; supply `database_url` and `groq_api_key`). Push the image to ECR first: apply the repository alone with `-target=aws_ecr_repository.dashboard`, build and push, then apply the rest. The database is expected to be an external pgvector-enabled Postgres. The Terraform has not been validated in CI.
