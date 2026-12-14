@@ -1,0 +1,15 @@
+version: 2
+
+models:
+  - name: stg_job_postings
+    columns:
+      - name: raw_posting_id
+        tests: [unique, not_null]
+  - name: fct_skill_demand
+    columns:
+      - name: posted_date
+        tests: [not_null]
+      - name: skill
+        tests: [not_null]
+      - name: posting_count
+        tests: [not_null]
