@@ -9,7 +9,7 @@ Job Market Pulse is a near-real-time job posting intelligence platform built inc
 3. **Phase 3 (implemented):** warehouse/dbt models + trend features.
 4. **Phase 4 (implemented):** forecasting + MLflow experiment tracking.
 5. **Phase 5 (implemented):** pgvector embeddings + RAG retrieval/chat + eval.
-6. Phase 6: drift monitoring + retrain trigger.
+6. **Phase 6 (implemented):** drift monitoring + retrain trigger.
 7. Phase 7: Streamlit dashboard + deployment + Terraform infra.
 
 ## Implemented in Phase 1
@@ -142,4 +142,14 @@ python -m analytics.forecast
 python -m rag.embed
 python -m rag.chat
 python -m rag.eval.evaluate_rag
+```
+
+## Phase 6 monitoring
+
+- [monitoring/drift_check.py](monitoring/drift_check.py) flags two kinds of drift: the skill mix of the last 7 days vs the prior 28 (Jensen-Shannon divergence, threshold `DRIFT_JS_THRESHOLD`), and realized forecast error vs the recorded backtest error (ratio threshold `DRIFT_ERROR_RATIO`). Results go to `analytics.drift_runs` and MLflow.
+- [monitoring/retrain_trigger.py](monitoring/retrain_trigger.py) re-runs forecasting when drift is detected, at most once per `RETRAIN_COOLDOWN_DAYS`.
+
+```bash
+python -m monitoring.drift_check
+python -m monitoring.retrain_trigger
 ```
