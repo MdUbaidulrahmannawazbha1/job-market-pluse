@@ -7,7 +7,7 @@ Job Market Pulse is a near-real-time job posting intelligence platform built inc
 1. **Phase 1 (implemented):** local foundation + ingestion pipeline + deduplication + raw persistence + tests + CI.
 2. **Phase 2 (implemented):** Groq-based structured extraction + golden set eval + MLflow logging.
 3. **Phase 3 (implemented):** warehouse/dbt models + trend features.
-4. Phase 4: forecasting + MLflow experiment tracking.
+4. **Phase 4 (implemented):** forecasting + MLflow experiment tracking.
 5. Phase 5: pgvector embeddings + RAG retrieval/chat + eval.
 6. Phase 6: drift monitoring + retrain trigger.
 7. Phase 7: Streamlit dashboard + deployment + Terraform infra.
@@ -122,4 +122,12 @@ This computes field-level precision/recall/F1 and contact-field false-positive r
 ```bash
 cd warehouse/dbt_project && dbt run && dbt test
 python -m analytics.trend_features
+```
+
+## Phase 4 forecasting
+
+[analytics/forecast.py](analytics/forecast.py) builds a daily demand series per skill from `fct_skill_demand`, backtests a moving average and a linear trend on a 7-day holdout, and uses the lower-MAE model to forecast the next 7 days. Skills with under 14 days of history are skipped. Results go to `analytics.skill_forecasts` and summary metrics are logged to MLflow.
+
+```bash
+python -m analytics.forecast
 ```
