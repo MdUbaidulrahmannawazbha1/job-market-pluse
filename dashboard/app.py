@@ -33,7 +33,7 @@ with trends_tab:
     if rows:
         ranked = data.rank_trends(rows)
         st.subheader("Fastest-growing skills (last 7 days vs previous 7)")
-        st.dataframe(pd.DataFrame(ranked), use_container_width=True, hide_index=True)
+        st.dataframe(pd.DataFrame(ranked), width="stretch", hide_index=True)
     elif rows is not None:
         st.info("No trend features yet. Run `python -m analytics.trend_features`.")
 

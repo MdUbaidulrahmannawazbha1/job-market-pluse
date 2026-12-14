@@ -6,3 +6,5 @@ __pycache__/
 data/
 mlruns/
 
+warehouse/dbt_project/logs/
+warehouse/dbt_project/target/
