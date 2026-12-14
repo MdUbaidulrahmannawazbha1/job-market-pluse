@@ -8,7 +8,7 @@ Job Market Pulse is a near-real-time job posting intelligence platform built inc
 2. **Phase 2 (implemented):** Groq-based structured extraction + golden set eval + MLflow logging.
 3. **Phase 3 (implemented):** warehouse/dbt models + trend features.
 4. **Phase 4 (implemented):** forecasting + MLflow experiment tracking.
-5. Phase 5: pgvector embeddings + RAG retrieval/chat + eval.
+5. **Phase 5 (implemented):** pgvector embeddings + RAG retrieval/chat + eval.
 6. Phase 6: drift monitoring + retrain trigger.
 7. Phase 7: Streamlit dashboard + deployment + Terraform infra.
 
@@ -130,4 +130,16 @@ python -m analytics.trend_features
 
 ```bash
 python -m analytics.forecast
+```
+
+## Phase 5 RAG
+
+- [rag/embedder.py](rag/embedder.py): default `hashing` backend (384-dim signed feature hashing; offline, deterministic, lexical). Set `EMBEDDING_BACKEND=sentence-transformers` (and `pip install sentence-transformers`) for `all-MiniLM-L6-v2`, also 384-dim.
+- [rag/embed.py](rag/embed.py) writes `posting_embeddings` (pgvector); [rag/retrieve.py](rag/retrieve.py) does cosine top-k; [rag/chat.py](rag/chat.py) answers via Groq using only retrieved postings, with citations.
+- [rag/eval/evaluate_rag.py](rag/eval/evaluate_rag.py): topic hit rate over `eval_questions.jsonl`, logged to MLflow.
+
+```bash
+python -m rag.embed
+python -m rag.chat
+python -m rag.eval.evaluate_rag
 ```

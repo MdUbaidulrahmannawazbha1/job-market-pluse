@@ -34,3 +34,14 @@ class GroqLLMClient:
             ],
         )
         return response.choices[0].message.content or "{}"
+
+    def generate_text(self, *, system_prompt: str, user_prompt: str) -> str:
+        response = self._client.chat.completions.create(
+            model=self.config.model,
+            temperature=self.config.temperature,
+            messages=[
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_prompt},
+            ],
+        )
+        return response.choices[0].message.content or ""
