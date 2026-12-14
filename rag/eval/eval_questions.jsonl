@@ -1,2 +1,4 @@
 {"question":"What are top data engineering skills this week?","expected_topics":["python","sql","aws"]}
-
+{"question":"Which postings need Kubernetes and Docker experience?","expected_topics":["kubernetes","docker"]}
+{"question":"Are there remote machine learning roles using PyTorch?","expected_topics":["machine learning","pytorch"]}
+{"question":"What do frontend roles ask for in React?","expected_topics":["react","javascript"]}
