@@ -6,3 +6,7 @@ __pycache__/
 data/
 mlruns/
 
+warehouse/dbt_project/profiles.yml
+warehouse/dbt_project/logs/
+warehouse/dbt_project/target/
+warehouse/dbt_project/.user.yml

@@ -32,7 +32,18 @@ Job Market Pulse is a near-real-time job posting intelligence platform built inc
 - Pytest coverage for normalization + similarity dedupe.
 - GitHub Actions CI running tests on push/PR.
 
-## Quick start
+## One-command setup
+
+Requires Python **3.11 or 3.12** (the pinned dependencies do not build on 3.13+) and Docker.
+
+```bash
+scripts/setup.sh --demo        # macOS/Linux
+scripts\setup.ps1 -Demo        # Windows PowerShell
+```
+
+This creates `.venv`, installs dependencies plus dbt, copies `.env` and the dbt profile, starts Postgres, then (with `--demo`) seeds synthetic postings and runs dbt, trend features, forecasting, drift check and embeddings with no API keys. Drop the flag to skip the demo, and add keys to `.env` for real ingestion. Open the dashboard with `streamlit run dashboard/app.py`. Use `SKIP_DOCKER=1` (or `-SkipDocker`) to point at a Postgres you already run.
+
+## Quick start (manual)
 
 1. Create environment and install dependencies:
 
