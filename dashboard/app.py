@@ -106,7 +106,7 @@ if page == "overview":
                     )
                     .properties(height=320)
                 )
-                st.altair_chart(chart, use_container_width=True)
+                st.altair_chart(chart, width="stretch")
             else:
                 ui.empty_state("📈", "No demand history yet.")
         with right:
@@ -125,7 +125,7 @@ if page == "overview":
                     .encode(theta="postings:Q", color=alt.Color("source:N", title=None), tooltip=["source", "postings"])
                     .properties(height=220)
                 )
-                st.altair_chart(donut, use_container_width=True)
+                st.altair_chart(donut, width="stretch")
 
 # -------------------------------------------------------------------------------------------------- matches
 elif page == "matches":
@@ -181,7 +181,7 @@ elif page == "matches":
                         )
                         .properties(height=alt.Step(32))
                     )
-                    st.altair_chart(bars, use_container_width=True)
+                    st.altair_chart(bars, width="stretch")
                     st.caption("Skills most often missing from your top matches.")
                 else:
                     ui.empty_state("✓", "No gaps found in your top matches.")
@@ -195,7 +195,7 @@ elif page == "matches":
             j_location = a.text_input("Location")
             j_url = b.text_input("Link to the posting")
             j_desc = st.text_area("Job description", height=160)
-            if st.form_submit_button("Add job", use_container_width=True):
+            if st.form_submit_button("Add job", width="stretch"):
                 try:
                     add_manual_posting(get_conn(), j_title, j_company, j_location, j_desc, j_url)
                     st.success("Added. It is now included in your matches.")
@@ -226,7 +226,7 @@ elif page == "trends":
                 )
                 .properties(height=alt.Step(30))
             )
-            st.altair_chart(chart, use_container_width=True)
+            st.altair_chart(chart, width="stretch")
         ui.section("All skills")
         ui.html(ui.trend_rows(ranked))
     elif rows is not None:
@@ -261,7 +261,7 @@ elif page == "forecast":
             lines = base.mark_line(strokeWidth=2.2).encode(
                 strokeDash=alt.StrokeDash("kind:N", scale=alt.Scale(domain=["Actual", "Forecast"], range=[[1, 0], [6, 4]]), legend=None)
             )
-            st.altair_chart((area + lines).properties(height=380), use_container_width=True)
+            st.altair_chart((area + lines).properties(height=380), width="stretch")
             if forecast:
                 next_week = sum(p for _, p, _ in forecast)
                 c1, c2, c3 = st.columns(3)
@@ -281,14 +281,14 @@ elif page == "ask":
         ui.html('<div class="card" style="color:#8A96AD">Try: <i>“Which jobs want Kubernetes and Docker?”</i> · '
                 '<i>“What do data engineer roles ask for?”</i></div>')
     for role, text in st.session_state.chat:
-        with st.chat_message(role, avatar="◆" if role == "assistant" else None):
+        with st.chat_message(role, avatar=":material/auto_awesome:" if role == "assistant" else None):
             st.markdown(text)
     question = st.chat_input("Ask about the job market…")
     if question:
         st.session_state.chat.append(("user", question))
         with st.chat_message("user"):
             st.markdown(question)
-        with st.chat_message("assistant", avatar="◆"), st.spinner("Searching postings…"):
+        with st.chat_message("assistant", avatar=":material/auto_awesome:"), st.spinner("Searching postings…"):
             try:
                 from rag.chat import answer
 
