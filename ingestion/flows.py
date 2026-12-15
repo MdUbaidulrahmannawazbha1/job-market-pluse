@@ -12,7 +12,9 @@ from prefect import flow, get_run_logger
 from psycopg2.extras import Json
 
 from ingestion.adzuna_client import AdzunaClient, AdzunaConfig
+from ingestion.arbeitnow_client import ArbeitnowClient, ArbeitnowConfig
 from ingestion.dedupe import dedupe_with_metrics
+from ingestion.remotive_client import RemotiveClient, RemotiveConfig
 from ingestion.remoteok_client import RemoteOKClient, RemoteOKConfig
 
 REQUIRED_FIELDS = ("title", "company", "description", "location", "posted_date", "source", "raw_id")
@@ -111,6 +113,24 @@ def _fetch_source_postings(
     except requests.RequestException as exc:
         failures.append({"source": "remoteok", "error": str(exc)})
         logger.error("RemoteOK fetch failed: %s", exc)
+
+    remotive_client = RemotiveClient(RemotiveConfig(timeout_seconds=timeout_seconds))
+    try:
+        remotive_rows = remotive_client.fetch_jobs(query)
+        postings.extend(remotive_rows)
+        logger.info("Fetched %s rows from Remotive.", len(remotive_rows))
+    except (requests.RequestException, ValueError) as exc:
+        failures.append({"source": "remotive", "error": str(exc)})
+        logger.error("Remotive fetch failed: %s", exc)
+
+    arbeitnow_client = ArbeitnowClient(ArbeitnowConfig(timeout_seconds=timeout_seconds))
+    try:
+        arbeitnow_rows = arbeitnow_client.fetch_jobs(query)
+        postings.extend(arbeitnow_rows)
+        logger.info("Fetched %s rows from Arbeitnow.", len(arbeitnow_rows))
+    except (requests.RequestException, ValueError) as exc:
+        failures.append({"source": "arbeitnow", "error": str(exc)})
+        logger.error("Arbeitnow fetch failed: %s", exc)
 
     return postings, failures
 

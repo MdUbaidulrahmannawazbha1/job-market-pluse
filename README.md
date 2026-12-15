@@ -170,3 +170,11 @@ python -m monitoring.retrain_trigger
 - Dashboard: [dashboard/app.py](dashboard/app.py) with tabs for skill trends, forecasts, pipeline (drift) health, and a RAG "Ask" box. Queries live in [dashboard/data.py](dashboard/data.py). Missing tables show a warning instead of an error.
 - Run locally: `streamlit run dashboard/app.py`, or `docker compose --profile dashboard up --build`.
 - Deploy: [infra/](infra) provisions an ECR repository and an AWS App Runner service (`terraform apply`; supply `database_url` and `groq_api_key`). Push the image to ECR first: apply the repository alone with `-target=aws_ecr_repository.dashboard`, build and push, then apply the rest. The database is expected to be an external pgvector-enabled Postgres. The Terraform has not been validated in CI.
+
+## More job sources and profile matching
+
+**Sources** (all free, no key): Adzuna and RemoteOK as before, plus [Remotive](https://remotive.com) and [Arbeitnow](https://www.arbeitnow.com). Remotive asks for at most about 4 fetches a day and credit/links back to its postings, so run ingestion once a day and keep the posting links (the dashboard shows them). Arbeitnow has no search, so its results are filtered by your query words.
+
+**LinkedIn:** there is no public API for LinkedIn job search, and scraping it breaks LinkedIn's terms, so this project does not scrape it. Instead, open the dashboard's **My job matches** tab, expand **Add a job you found**, and paste any job (LinkedIn or otherwise); it is stored and matched like the rest.
+
+**Profile matching** (`matching/`): enter your skills, optionally paste your resume text, target roles, location and remote preference. Each posting is scored 0-100 from skill overlap (60%), text similarity (25%) and a title match (15%), and you see which skills you have and which you are missing, plus the skills missing most often across your top matches. Skills are detected with a built-in vocabulary (`matching/skills.py`), so this works without Groq. Your profile lives only in the browser session and is not stored.
