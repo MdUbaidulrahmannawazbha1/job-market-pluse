@@ -4,6 +4,8 @@ import pandas as pd
 import streamlit as st
 
 from dashboard import data
+from matching.data import add_manual_posting, fetch_candidates
+from matching.profile_match import Profile, rank_matches, skill_gap
 
 st.set_page_config(page_title="Job Market Pulse", layout="wide")
 st.title("Job Market Pulse")
@@ -26,14 +28,67 @@ def safe(fetch, *args):
         return None
 
 
-trends_tab, forecast_tab, health_tab, ask_tab = st.tabs(["Skill trends", "Forecast", "Pipeline health", "Ask"])
+matches_tab, trends_tab, forecast_tab, health_tab, ask_tab = st.tabs(
+    ["My job matches", "Skill trends", "Forecast", "Pipeline health", "Ask"]
+)
+
+with matches_tab:
+    st.subheader("Match jobs to your profile")
+    st.caption("Your profile stays in this browser session only. It is not saved anywhere.")
+    left, right = st.columns([1, 2])
+    with left:
+        skills_text = st.text_area("Your skills (comma separated)", placeholder="python, sql, react, docker", height=90)
+        about = st.text_area("Resume / about you (optional, paste the text)", height=160)
+        roles_text = st.text_input("Target roles (comma separated)", placeholder="data engineer, backend developer")
+        location = st.text_input("Location contains (optional)", placeholder="london")
+        remote_only = st.checkbox("Remote only")
+        min_score = st.slider("Minimum match score", 0, 100, 25)
+    with right:
+        profile = Profile.from_inputs(skills_text, about, roles_text, remote_only, location)
+        if not profile.skills and not profile.about:
+            st.info("Enter your skills or paste your resume to see matching jobs.")
+        else:
+            candidates = safe(fetch_candidates)
+            if candidates is not None:
+                matches = rank_matches(profile, candidates, limit=20, min_score=min_score)
+                st.write(f"**{len(matches)}** matches from {len(candidates)} postings")
+                gap = skill_gap(matches)
+                if gap:
+                    st.caption("Skills missing most often in your top matches (learn these to qualify for more):")
+                    st.bar_chart(pd.DataFrame(gap, columns=["skill", "jobs"]).set_index("skill"))
+                for m in matches:
+                    c = m.candidate
+                    with st.expander(f"{m.score:.0f}%  {c.title} - {c.company} ({c.location}) - {c.source}"):
+                        st.write("**You have:** " + (", ".join(m.matched) or "none of the listed skills"))
+                        st.write("**You are missing:** " + (", ".join(m.missing) or "nothing detected"))
+                        if c.url:
+                            st.markdown(f"[Open the posting on {c.source}]({c.url})")
+                        st.text(c.description[:700] + ("..." if len(c.description) > 700 else ""))
+
+    with st.expander("Add a job you found (for example on LinkedIn)"):
+        st.caption("Paste the job's details here. It is added to your postings and matched like any other.")
+        with st.form("add_job", clear_on_submit=True):
+            j_title = st.text_input("Job title")
+            j_company = st.text_input("Company")
+            j_location = st.text_input("Location")
+            j_url = st.text_input("Link to the posting (optional)")
+            j_desc = st.text_area("Job description (paste it)", height=160)
+            if st.form_submit_button("Add job"):
+                try:
+                    add_manual_posting(get_conn(), j_title, j_company, j_location, j_desc, j_url)
+                    st.success("Added. Your matches will include it.")
+                except ValueError as exc:
+                    st.error(str(exc))
+                except Exception as exc:  # noqa: BLE001
+                    get_conn.clear()
+                    st.error(f"Could not save the job ({type(exc).__name__}).")
 
 with trends_tab:
     rows = safe(data.fetch_trends)
     if rows:
         ranked = data.rank_trends(rows)
         st.subheader("Fastest-growing skills (last 7 days vs previous 7)")
-        st.dataframe(pd.DataFrame(ranked), use_container_width=True, hide_index=True)
+        st.dataframe(pd.DataFrame(ranked), width="stretch", hide_index=True)
     elif rows is not None:
         st.info("No trend features yet. Run `python -m analytics.trend_features`.")
 
