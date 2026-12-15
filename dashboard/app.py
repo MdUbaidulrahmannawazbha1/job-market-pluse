@@ -281,20 +281,22 @@ elif page == "ask":
         ui.html('<div class="card" style="color:#8A96AD">Try: <i>“Which jobs want Kubernetes and Docker?”</i> · '
                 '<i>“What do data engineer roles ask for?”</i></div>')
     for role, text in st.session_state.chat:
-        with st.chat_message(role, avatar=":material/auto_awesome:" if role == "assistant" else None):
+        with st.chat_message(role, avatar="✨" if role == "assistant" else None):
             st.markdown(text)
     question = st.chat_input("Ask about the job market…")
     if question:
         st.session_state.chat.append(("user", question))
         with st.chat_message("user"):
             st.markdown(question)
-        with st.chat_message("assistant", avatar=":material/auto_awesome:"), st.spinner("Searching postings…"):
+        with st.chat_message("assistant", avatar="✨"), st.spinner("Searching postings…"):
             try:
                 from rag.chat import answer
 
                 reply = answer(question)
+            except KeyError:
+                reply = "No Groq key found. Add `GROQ_API_KEY=...` to your `.env` file, then restart the dashboard."
             except Exception as exc:  # noqa: BLE001
-                reply = f"I couldn't answer that ({type(exc).__name__}). Check `GROQ_API_KEY` in `.env` and run `python -m rag.embed`."
+                reply = f"I couldn't answer that: **{type(exc).__name__}**: {str(exc)[:300]}"
             st.markdown(reply)
         st.session_state.chat.append(("assistant", reply))
 
