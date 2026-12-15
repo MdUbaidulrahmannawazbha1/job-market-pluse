@@ -84,3 +84,51 @@ def fetch_latest_drift(conn: Any, schema: str = "analytics") -> tuple[Any, ...] 
             """
         )
         return cur.fetchone()
+
+
+def fetch_overview(conn: Any, schema: str = "analytics") -> dict[str, Any]:
+    """Headline numbers for the overview page."""
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            SELECT count(*),
+                   count(*) FILTER (WHERE ingested_at >= now() - interval '7 days'),
+                   count(DISTINCT source),
+                   max(ingested_at)
+            FROM raw_postings;
+            """
+        )
+        total, new_7d, sources, last_ingested = cur.fetchone()
+        cur.execute(f"SELECT count(DISTINCT skill) FROM {schema}.fct_skill_demand;")
+        skills = cur.fetchone()[0]
+    return {
+        "total": total,
+        "new_7d": new_7d,
+        "sources": sources,
+        "skills": skills,
+        "last_ingested": last_ingested,
+    }
+
+
+def fetch_source_breakdown(conn: Any) -> list[tuple[str, int]]:
+    with conn.cursor() as cur:
+        cur.execute("SELECT source, count(*) FROM raw_postings GROUP BY source ORDER BY count(*) DESC;")
+        return cur.fetchall()
+
+
+def fetch_demand_series(conn: Any, skills: list[str], days: int = 30, schema: str = "analytics") -> list[tuple]:
+    """Daily posting counts for the given skills over the last `days` days of data."""
+    if not skills:
+        return []
+    with conn.cursor() as cur:
+        cur.execute(
+            f"""
+            SELECT posted_date, skill, posting_count
+            FROM {schema}.fct_skill_demand
+            WHERE skill = ANY(%s)
+              AND posted_date > (SELECT max(posted_date) FROM {schema}.fct_skill_demand) - %s
+            ORDER BY posted_date;
+            """,
+            (skills, days),
+        )
+        return cur.fetchall()
